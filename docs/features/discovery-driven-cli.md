@@ -55,7 +55,11 @@ Tool `inputSchema` and prompt `arguments` are converted to real CLI flags:
 | `array` | `--items <VAL,...>` | `--tags bug,urgent` |
 | Complex object | `--config <JSON>` | `--config '{"a":1}'` |
 
-**Required** fields become required flags. **Defaults** from JSON Schema are applied when flags are omitted.
+**Required** fields become required flags. **Defaults** from JSON Schema are shown
+in `--help` but **not sent to the server** when the flag is omitted (Windows
+fork behavior): the server applies its own default on the missing key, which
+keeps "exactly one of X or Y" tool contracts valid. Passing a flag explicitly
+always ships the value — even when it equals the schema default.
 
 ---
 

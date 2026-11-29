@@ -347,6 +347,7 @@ cargo test                      # 全部测试
 | 7 | **Windows 测试修复** | `package.rs` 的 POSIX 绝对路径在 Windows `is_absolute()=false` 漏报(补 `/`、`\` 前缀判定);config 测试 branded data_dir 断言 `ends_with`→`contains`;`cargo test --lib` 200 全过 |
 | 8 | **新增 `legacy-sse` transport** | MCP 2024-11-05 HTTP+SSE 双通道客户端(官方 TS SDK 保留的 SSEClientTransport 形态):GET 流承载全部服务器→客户端消息,`endpoint` 事件通告 POST 地址,拒绝跨源;`--transport legacy-sse` 启用 |
 | 9 | **Windows 顺带修复** | `mcp_shim_cli` 集成测试的 `arg0` 是 Unix-only(Windows 复制二进制按 file_stem 路由,同 `link create` 语义);`telemetry.rs` 的 `flush_waits` 测试假服务器单次 `read` 在 Windows TCP 分片下提前回包 reset 客户端写导致 flaky(改按 Content-Length 排空全请求);oauth 测试的 mpsc 导入补 `cfg(unix)`;`never_loop` deny 级 lint 修复 |
+| 10 | **schema 默认值不再自动上送** | 上游把 JSON Schema `default` 设为 clap flag 默认值并原样发给服务器——"X/Y 二选一"类工具会同时收到两个参数而校验失败。本 fork:默认值只进 `--help` 展示,未传的 flag 不发该键(缺省 == 未给 == 服务器自行应用默认);JSON `null` 默认值不再变成字面 `"null"` 字符串;显式传值(哪怕等于默认值)照发 |
 
 Windows 实测(2026-11-26):4 个 MCP 服务器端到端(能力发现 + 工具调用 + `--json` 输出),含 Bearer+Host 双注入的 windbg-mcp;`cargo test --lib` 200 用例全过、构建零 warning。
 

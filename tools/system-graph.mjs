@@ -31,7 +31,7 @@ const EDGES = [
   { src: "src/telemetry.rs", dst: "docs/telemetry-collection.md", why: "遥测行为 → 遥测文档" },
   { src: "src/runtime", dst: "docs/features/daemon-mode.md", why: "daemon 运行时 → daemon 文档" },
   { src: "src/output", dst: "docs/features/output-formats.md", why: "输出格式实现 → 文档" },
-  { src: "src/app", dst: "docs/features/discovery-driven-cli.md", why: "命令生成 → 文档", ignore: "mtime 噪音:该目录滞后信号来自测试专用/在途未收口改动;行为面变更收口时按 deps 反查同步" },
+  { src: "src/app", dst: "docs/features/discovery-driven-cli.md", why: "命令生成 → 文档(flag 默认值语义等)" },
   { src: "src/auth", dst: "docs/features/authentication.md", why: "OAuth/bearer → 认证文档", ignore: "mtime 噪音:本仓 auth 文档滞后信号均来自 cfg 门/测试导入等非行为改动;认证行为变更时按 deps 反查同步" },
   { src: "src/dispatch", dst: "docs/features/branded-cli.md", why: "argv[0] 路由 → 品牌 CLI 文档" },
   // ── fork 差异边:fork 改动清单必须回声 fork 实际 diff ──
@@ -41,7 +41,7 @@ const EDGES = [
   { src: ".claude/rules/mcp2cli-fork.md", dst: ".claude/skills", why: "规则晋级落点 = skill 纪律节" },
   { src: ".ad_records", dst: ".claude/skills/adr", why: "ADR 格式演进回写 skill 模板", ignore: "格式无演进;一致性由 system-lint adr-closure 把关,此边冗余" },
   { src: "tools/system-lint.mjs", dst: ".claude/README.md", why: "lint 检查面变更 → 资产分工总纲" },
-  { src: "tools/system-graph.mjs", dst: ".claude/README.md", why: "边表变更 → 资产分工总纲" },
+  { src: "tools/system-graph.mjs", dst: ".claude/README.md", why: "边表变更 → 资产分工总纲", ignore: "边表内容增删不改工具接口/用法,总纲只记模式与语义;接口变更时人工同步" },
 ];
 
 function gitTime(rel) {

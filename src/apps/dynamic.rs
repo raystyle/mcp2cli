@@ -502,6 +502,12 @@ fn build_flag_arg(name: &str, spec: &FlagSpec) -> Arg {
     }
 
     if let Some(default) = &spec.default {
+        // hvperv: JSON null as schema default has no clap equivalent — a literal
+        // "null" string default would be sent verbatim and poison exactly-one-of
+        // argument pairs. Skip it (absence == not given == correct semantics).
+        if default.is_null() {
+            return arg;
+        }
         let default_str = match default {
             Value::String(s) => s.clone(),
             other => other.to_string(),
@@ -982,11 +988,13 @@ fn extract_arguments_from_matches(
         // kebab-cased CLI flag (`max-tokens`), so servers receive the keys they
         // declared in their input schema.
         let original_name = spec.original_name.clone();
-        // A schema default only fills a gap; it must not overwrite a value
-        // supplied through --args-file or --args-json.
-        if matches.value_source(flag_name) == Some(ValueSource::DefaultValue)
-            && object.contains_key(&original_name)
-        {
+        // An untouched schema default (clap injected it, the caller never
+        // passed the flag) must not reach the server: "exactly one of X or
+        // Y" tools would see both given, and it must not overwrite a value
+        // supplied through --args-file or --args-json. Absence == not
+        // given == the server applies its own default. This also keeps the
+        // --help display of defaults useful without shipping them.
+        if matches.value_source(flag_name) == Some(ValueSource::DefaultValue) {
             continue;
         }
         match spec.flag_type {
@@ -2378,7 +2386,13 @@ mod tests {
         };
 
         let arguments = parse_manifest_arguments(&manifest, &["email", "search"]);
-        assert_eq!(arguments["limit"], json!(10));
+        // Fork contract change: an untouched schema default is NOT shipped —
+        // the server applies its own default on absence (and exactly-one-of
+        // contracts stay valid). Only explicitly supplied values go out.
+        assert!(
+            arguments.get("limit").is_none(),
+            "untouched default must not ship: {arguments}"
+        );
         let arguments = parse_manifest_arguments(
             &manifest,
             &["email", "search", "--args-json", r#"{"limit":50}"#],
@@ -2591,5 +2605,126 @@ mod tests {
         // The kebab-cased flag names must NOT leak into the MCP payload.
         assert!(arguments.get("max-tokens").is_none());
         assert!(arguments.get("source-text").is_none());
+    }
+
+    /// Fixture helper: a tool with optional flags carrying schema defaults,
+    /// modeling an "exactly one of" server contract.
+    fn one_of_tool() -> ManifestCommand {
+        use crate::apps::manifest::*;
+        use indexmap::IndexMap;
+        ManifestCommand {
+            kind: CommandKind::Tool,
+            origin_name: "lookup".to_owned(),
+            summary: "Lookup by id or name".to_owned(),
+            flags: IndexMap::from([
+                (
+                    "id".to_owned(),
+                    FlagSpec {
+                        original_name: "id".to_owned(),
+                        flag_type: FlagType::String,
+                        required: false,
+                        default: Some(json!("primary-id")),
+                        help: None,
+                        enum_values: None,
+                    },
+                ),
+                (
+                    "name".to_owned(),
+                    FlagSpec {
+                        original_name: "name".to_owned(),
+                        flag_type: FlagType::String,
+                        required: false,
+                        default: Some(json!("primary-name")),
+                        help: None,
+                        enum_values: None,
+                    },
+                ),
+                (
+                    "retries".to_owned(),
+                    FlagSpec {
+                        original_name: "retries".to_owned(),
+                        flag_type: FlagType::Integer,
+                        required: false,
+                        default: Some(json!(3)),
+                        help: None,
+                        enum_values: None,
+                    },
+                ),
+            ]),
+            positional: None,
+            supports_background: false,
+        }
+    }
+
+    fn parse_one_of(args: &[&str]) -> serde_json::Value {
+        use crate::apps::manifest::*;
+        use indexmap::IndexMap;
+        use std::iter;
+        let cmd = one_of_tool();
+        let mut commands = IndexMap::new();
+        commands.insert("lookup".to_owned(), ManifestEntry::Command(cmd.clone()));
+        let manifest = CommandManifest {
+            commands,
+            server_name: Some("Test Server".to_owned()),
+        };
+        let app = build_dynamic_cli("work", &manifest, "Test Server", None);
+        let matches = app
+            .try_get_matches_from(
+                iter::once("work")
+                    .chain(iter::once("lookup"))
+                    .chain(args.iter().copied()),
+            )
+            .expect("should parse");
+        let (_sub, sub_matches) = matches.subcommand().unwrap();
+        extract_arguments_from_matches(sub_matches, &cmd).expect("arguments should extract")
+    }
+
+    #[test]
+    fn untouched_schema_defaults_are_not_sent_to_server() {
+        // An "exactly one of" tool: invoking with only --name must not also
+        // ship the untouched clap-injected defaults for --id and --retries.
+        let arguments = parse_one_of(&["--name", "custom"]);
+        assert_eq!(arguments["name"], json!("custom"));
+        assert!(
+            arguments.get("id").is_none(),
+            "untouched string default must not reach the server: {arguments}"
+        );
+        assert!(
+            arguments.get("retries").is_none(),
+            "untouched integer default must not reach the server: {arguments}"
+        );
+    }
+
+    #[test]
+    fn explicitly_passed_value_equal_to_default_is_sent() {
+        // The user really passed --id primary-id; value_source is
+        // CommandLine, so it must be shipped even though it equals the
+        // schema default.
+        let arguments = parse_one_of(&["--id", "primary-id"]);
+        assert_eq!(arguments["id"], json!("primary-id"));
+    }
+
+    #[test]
+    fn explicit_numeric_default_override_is_sent() {
+        let arguments = parse_one_of(&["--retries", "5"]);
+        assert_eq!(arguments["retries"], json!(5));
+    }
+
+    #[test]
+    fn json_null_schema_default_is_not_a_string_default() {
+        // Schema `"default": null` has no clap equivalent: a literal "null"
+        // string default would be sent verbatim and poison exactly-one-of
+        // pairs. The built flag must carry no default value at all.
+        use crate::apps::manifest::FlagSpec;
+        let spec = FlagSpec {
+            original_name: "id".to_owned(),
+            flag_type: FlagType::String,
+            required: false,
+            default: Some(Value::Null),
+            help: None,
+            enum_values: None,
+        };
+        let arg = build_flag_arg("id", &spec);
+        assert_eq!(arg.get_default_values(), &[][..] as &[clap::builder::OsStr]);
     }
 }
