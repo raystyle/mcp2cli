@@ -2,6 +2,11 @@
 
 Keep MCP connections warm between CLI invocations. Eliminate server startup overhead for stdio subprocesses and reduce latency for HTTP connections.
 
+> **Windows fork note:** daemon mode is **Unix-only** in this fork. The
+> daemon's IPC relies on Unix domain sockets; on Windows, daemon commands
+> report "not supported" and every invocation connects directly (the
+> per-invocation handshake cost is acceptable for interactive use).
+
 ---
 
 ## The Problem

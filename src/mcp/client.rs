@@ -507,13 +507,12 @@ impl LegacySseMcpClient {
             ),
         });
 
-        let builder = self
-            .auth_headers(
-                Request::builder()
-                    .method(Method::GET)
-                    .uri(self.endpoint.as_str().to_owned())
-                    .header(header::ACCEPT, "text/event-stream"),
-            );
+        let builder = self.auth_headers(
+            Request::builder()
+                .method(Method::GET)
+                .uri(self.endpoint.as_str().to_owned())
+                .header(header::ACCEPT, "text/event-stream"),
+        );
         let request = builder
             .body(Full::new(Bytes::new()))
             .map_err(|error| anyhow!("failed to build legacy SSE GET: {}", error))?;
@@ -550,9 +549,7 @@ impl LegacySseMcpClient {
         let mut announced: Option<Url> = None;
         let post_endpoint = loop {
             let Some(frame) = body.frame().await else {
-                return Err(anyhow!(
-                    "legacy SSE stream ended before the endpoint event"
-                ));
+                return Err(anyhow!("legacy SSE stream ended before the endpoint event"));
             };
             let frame =
                 frame.map_err(|error| anyhow!("legacy SSE stream read failed: {}", error))?;
@@ -654,7 +651,7 @@ impl LegacySseMcpClient {
             .as_mut()
             .ok_or_else(|| anyhow!("legacy SSE stream not connected"))?;
         loop {
-            while let Some(boundary) = buffer.find("\n\n") {
+            if let Some(boundary) = buffer.find("\n\n") {
                 let event = buffer[..boundary].to_owned();
                 buffer.replace_range(..boundary + 2, "");
                 let mut event_name = String::from("message");
@@ -682,7 +679,11 @@ impl LegacySseMcpClient {
     /// Wait for the JSON-RPC response with this id on the GET stream.
     /// Notifications en route are logged; server requests are logged
     /// unanswerable (CLI mode — same posture as the streamable SSE parser).
-    async fn await_response(&self, id: &JsonRpcId, handler: &OperationMessageHandler) -> Result<JsonRpcResponse> {
+    async fn await_response(
+        &self,
+        id: &JsonRpcId,
+        handler: &OperationMessageHandler,
+    ) -> Result<JsonRpcResponse> {
         let want = match id {
             JsonRpcId::Number(n) => n.to_string(),
             JsonRpcId::String(s) => s.clone(),
@@ -690,14 +691,12 @@ impl LegacySseMcpClient {
         let mut buffer = String::new();
         let deadline = tokio::time::Instant::now() + Duration::from_secs(300);
         loop {
-            let (event_name, data) = tokio::time::timeout_at(
-                deadline,
-                self.next_stream_event(&mut buffer),
-            )
-            .await
-            .map_err(|_| {
-                anyhow!("timed out waiting for the response on the legacy SSE stream")
-            })??;
+            let (event_name, data) =
+                tokio::time::timeout_at(deadline, self.next_stream_event(&mut buffer))
+                    .await
+                    .map_err(|_| {
+                        anyhow!("timed out waiting for the response on the legacy SSE stream")
+                    })??;
             if event_name != "message" {
                 continue;
             }
@@ -720,9 +719,8 @@ impl LegacySseMcpClient {
                 continue;
             }
             if has_id && (value.get("result").is_some() || value.get("error").is_some()) {
-                let response: JsonRpcResponse = serde_json::from_value(value).map_err(|error| {
-                    anyhow!("bad JSON-RPC response on SSE stream: {}", error)
-                })?;
+                let response: JsonRpcResponse = serde_json::from_value(value)
+                    .map_err(|error| anyhow!("bad JSON-RPC response on SSE stream: {}", error))?;
                 let got = match &response.id {
                     JsonRpcId::Number(n) => n.to_string(),
                     JsonRpcId::String(s) => s.clone(),
@@ -2837,7 +2835,8 @@ impl McpClient for LegacySseMcpClient {
         });
 
         if let Some(initialize) = &prepared.initialize {
-            self.post_message(&serde_json::to_value(initialize)?).await?;
+            self.post_message(&serde_json::to_value(initialize)?)
+                .await?;
             let response = self.await_response(&initialize.id, &handler).await?;
             let initialize_result: InitializeResult = response.into_result()?;
             {

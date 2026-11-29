@@ -1,14 +1,18 @@
 //! CLI tests for the `mcp-<server>-<tool>` shim dispatch path.
 //!
-//! Uses Unix's `CommandExt::arg0` to rename argv[0] without needing a
-//! symlink on disk — keeps the fixture hermetic and avoids racing on
-//! filesystem cleanup.
+//! Unix uses `CommandExt::arg0` to rename argv[0] without needing a symlink
+//! on disk — keeps the fixture hermetic and avoids racing on filesystem
+//! cleanup. Windows has no arg0 rename; the equivalent is a hardlink/copy
+//! of the binary named `mcp-<server>-<tool>` (this fork's `link create`
+//! semantics), so Windows tests copy the binary into a temp dir and invoke
+//! it by that name.
 
 use assert_cmd::cargo::CommandCargoExt;
-use std::os::unix::process::CommandExt;
 use std::process::Command;
 
+#[cfg(unix)]
 fn spawn_as(argv0: &str, args: &[&str], envs: &[(&str, &std::path::Path)]) -> std::process::Output {
+    use std::os::unix::process::CommandExt;
     let path = Command::cargo_bin("mcp2cli")
         .expect("binary should be built")
         .get_program()
@@ -24,6 +28,38 @@ fn spawn_as(argv0: &str, args: &[&str], envs: &[(&str, &std::path::Path)]) -> st
     // Never make real network calls to production telemetry infra in tests.
     cmd.env("MCP2CLI_TELEMETRY", "off");
     cmd.output().expect("spawn mcp2cli")
+}
+
+#[cfg(windows)]
+fn spawn_as(argv0: &str, args: &[&str], envs: &[(&str, &std::path::Path)]) -> std::process::Output {
+    let path = Command::cargo_bin("mcp2cli")
+        .expect("binary should be built")
+        .get_program()
+        .to_owned();
+    let dir = std::env::temp_dir().join(format!(
+        "mcp2cli-shim-test-{}",
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .expect("clock after epoch")
+            .as_nanos()
+    ));
+    std::fs::create_dir_all(&dir).expect("create temp dir");
+    // Same dispatch contract as `link create` on Windows: a copy of the
+    // binary whose file stem is the shim name (dispatch routes on argv[0]
+    // file stem).
+    let exe = dir.join(format!("{argv0}.exe"));
+    std::fs::copy(&path, &exe).expect("copy binary for shim dispatch");
+    let mut cmd = Command::new(&exe);
+    for a in args {
+        cmd.arg(a);
+    }
+    for (k, v) in envs {
+        cmd.env(k, v);
+    }
+    cmd.env("MCP2CLI_TELEMETRY", "off");
+    let out = cmd.output().expect("spawn mcp2cli");
+    let _ = std::fs::remove_dir_all(&dir);
+    out
 }
 
 fn write_cache(dir: &std::path::Path, server: &str, body: &serde_json::Value) {

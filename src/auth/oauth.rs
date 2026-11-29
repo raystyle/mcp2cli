@@ -662,6 +662,7 @@ fn default_browser_command() -> Result<&'static str> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(unix)]
     use std::sync::mpsc;
 
     #[test]

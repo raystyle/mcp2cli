@@ -122,7 +122,9 @@ pub async fn run_daemon(
     _mcp_client: std::sync::Arc<dyn crate::mcp::client::McpClient>,
     _event_broker: crate::runtime::EventBroker,
 ) -> Result<()> {
-    Err(anyhow!("daemon mode is not supported on Windows (requires Unix sockets)"))
+    Err(anyhow!(
+        "daemon mode is not supported on Windows (requires Unix sockets)"
+    ))
 }
 
 #[cfg(unix)]

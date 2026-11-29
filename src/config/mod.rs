@@ -1199,7 +1199,12 @@ mod tests {
         };
         let branded_layout = layout.for_config(&branded, "email");
         assert_ne!(branded_layout.data_root, layout.data_root);
-        assert!(branded_layout.data_root.to_string_lossy().contains("acme-mail")); // hvperv: Windows data_dir appends \data, ends_with would fail
+        assert!(
+            branded_layout
+                .data_root
+                .to_string_lossy()
+                .contains("acme-mail")
+        ); // hvperv: Windows data_dir appends \data, ends_with would fail
         assert_ne!(
             branded_layout.token_store_path("email"),
             layout.token_store_path("email")

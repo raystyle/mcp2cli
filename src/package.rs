@@ -422,7 +422,9 @@ fn packaged_config_yaml(
             display_name: &server.display_name,
             transport: server.transport.as_str(),
             endpoint: match server.transport {
-                TransportKind::StreamableHttp | TransportKind::LegacySse => server.endpoint.as_deref(),
+                TransportKind::StreamableHttp | TransportKind::LegacySse => {
+                    server.endpoint.as_deref()
+                }
                 TransportKind::Stdio => None,
             },
             stdio: match server.transport {

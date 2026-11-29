@@ -670,7 +670,10 @@ mod tests {
 
     #[test]
     fn disabled_by_env() {
-        let config = TelemetryConfig { enabled: true, ..TelemetryConfig::default() };
+        let config = TelemetryConfig {
+            enabled: true,
+            ..TelemetryConfig::default()
+        };
         // SAFETY: test-only; tests run serially for env-var tests
         unsafe {
             std::env::set_var("MCP2CLI_TELEMETRY", "off");
@@ -692,7 +695,10 @@ mod tests {
 
     #[test]
     fn disabled_by_do_not_track() {
-        let config = TelemetryConfig { enabled: true, ..TelemetryConfig::default() };
+        let config = TelemetryConfig {
+            enabled: true,
+            ..TelemetryConfig::default()
+        };
         // SAFETY: test-only
         unsafe {
             std::env::set_var("DO_NOT_TRACK", "1");
@@ -706,7 +712,10 @@ mod tests {
     #[test]
     fn records_to_local_file() {
         let tmp = TempDir::new().unwrap();
-        let config = TelemetryConfig { enabled: true, ..TelemetryConfig::default() };
+        let config = TelemetryConfig {
+            enabled: true,
+            ..TelemetryConfig::default()
+        };
         // SAFETY: test-only
         unsafe {
             std::env::remove_var("MCP2CLI_TELEMETRY");
@@ -749,7 +758,10 @@ mod tests {
     #[test]
     fn first_run_only_once() {
         let tmp = TempDir::new().unwrap();
-        let config = TelemetryConfig { enabled: true, ..TelemetryConfig::default() };
+        let config = TelemetryConfig {
+            enabled: true,
+            ..TelemetryConfig::default()
+        };
         // SAFETY: test-only
         unsafe {
             std::env::remove_var("MCP2CLI_TELEMETRY");
@@ -904,11 +916,45 @@ mod tests {
     fn accept_one_and_reply_ok(listener: std::net::TcpListener) {
         use std::io::Read;
         let (mut stream, _) = listener.accept().unwrap();
-        let mut buf = [0_u8; 8192];
-        // Best-effort drain — we don't need the body, just to let the
-        // client finish writing before we reply.
+        // Drain the full request before replying. A single read can return
+        // a partial request on Windows (TCP fragmentation), and replying
+        // while the client is still writing resets its send — the ship then
+        // fails and events are (by design) kept on disk, flaking the test.
+        // Read until the buffered bytes cover headers + Content-Length body.
         let _ = stream.set_read_timeout(Some(Duration::from_secs(2)));
-        let _ = stream.read(&mut buf);
+        let mut buf = Vec::new();
+        let mut chunk = [0_u8; 8192];
+        let mut want = None;
+        loop {
+            let n = match stream.read(&mut chunk) {
+                Ok(n) => n,
+                Err(_) => break,
+            };
+            if n == 0 {
+                break;
+            }
+            buf.extend_from_slice(&chunk[..n]);
+            if want.is_none() {
+                if let Ok(text) = std::str::from_utf8(&buf) {
+                    if let Some(pos) = text.find("\r\n\r\n") {
+                        let len = text[..pos]
+                            .lines()
+                            .find_map(|l| {
+                                let (name, value) = l.split_once(':')?;
+                                name.eq_ignore_ascii_case("content-length")
+                                    .then(|| value.trim().parse::<usize>().ok())?
+                            })
+                            .unwrap_or(0);
+                        want = Some(pos + 4 + len);
+                    }
+                }
+            }
+            if let Some(w) = want {
+                if buf.len() >= w {
+                    break;
+                }
+            }
+        }
         let _ =
             stream.write_all(b"HTTP/1.1 200 OK\r\ncontent-length: 0\r\nconnection: close\r\n\r\n");
     }
@@ -962,7 +1008,11 @@ mod tests {
         // tolerates CI scheduling jitter that has nothing to do with
         // shipping correctness.
         let path = tmp.path().join("telemetry.ndjson");
-        let deadline = Instant::now() + Duration::from_secs(2);
+        // The shipping thread's own upper bound is the ureq timeout (5s);
+        // under a busy parallel test runner (notably Windows) it can be
+        // starved well past flush()'s 250ms window, so poll up to 8s —
+        // still bounded, still fails on a genuine never-ships regression.
+        let deadline = Instant::now() + Duration::from_secs(8);
         loop {
             let content = fs::read_to_string(&path).unwrap_or_default();
             if content.is_empty() {

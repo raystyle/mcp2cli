@@ -60,7 +60,7 @@ Create a new named config.
 
 ```bash
 mcp2cli config init --name <NAME> --app bridge \
-  [--transport <stdio|streamable_http>] \
+  [--transport <stdio|streamable_http|legacy-sse>] \
   [--endpoint <URL>] \
   [--stdio-command <CMD>] \
   [--stdio-arg <ARG>]... \
@@ -72,7 +72,7 @@ mcp2cli config init --name <NAME> --app bridge \
 |------|----------|-------------|
 | `--name <NAME>` | ✅ | Config name (alphanumeric, hyphens) |
 | `--app <PROFILE>` | | Application profile (default: `bridge`) |
-| `--transport <TYPE>` | | `stdio` or `streamable_http` (default: `streamable_http`) |
+| `--transport <TYPE>` | | `stdio`, `streamable_http`, or `legacy-sse` (default: `streamable_http`) |
 | `--endpoint <URL>` | for HTTP | Server endpoint URL |
 | `--stdio-command <CMD>` | for stdio | Subprocess command |
 | `--stdio-arg <ARG>` | | Subprocess argument (repeat for each arg) |

@@ -6,6 +6,10 @@
 .nx
 /dist
 
+# Claude dev-system: local-only state (sessions archive, local overrides)
+.claude/sessions/
+.claude/settings.local.json
+
 .DS_Store
 *.swp
 *~

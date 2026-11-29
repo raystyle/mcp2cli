@@ -1,6 +1,6 @@
 # Transports
 
-mcp2cli supports three transport modes for connecting to MCP servers. Each transport handles the JSON-RPC communication layer differently.
+mcp2cli supports four transport modes for connecting to MCP servers. Each transport handles the JSON-RPC communication layer differently.
 
 ---
 
@@ -13,6 +13,7 @@ graph TB
     end
 
     ENGINE -->|"JSON-RPC over HTTP"| HTTP["Streamable HTTP<br/>Remote servers"]
+    ENGINE -->|"JSON-RPC over HTTP+SSE"| LSSE["Legacy SSE<br/>2024-11-05 servers"]
     ENGINE -->|"JSON-RPC over stdin/stdout"| STDIO["Stdio<br/>Local subprocesses"]
     ENGINE -->|"File-backed state"| DEMO["Demo<br/>Offline testing"]
 ```
@@ -20,6 +21,7 @@ graph TB
 | Transport | Config Value | When to Use |
 |-----------|-------------|-------------|
 | **Streamable HTTP** | `streamable_http` | Remote servers, production, shared infrastructure |
+| **Legacy SSE** | `legacy_sse` | Servers implementing the 2024-11-05 HTTP+SSE dual-channel protocol |
 | **Stdio** | `stdio` | Local development, testing, subprocess servers |
 | **Demo** | `streamable_http` + `demo.invalid` endpoint | Learning, offline testing, CI fixtures |
 
@@ -131,6 +133,53 @@ failing outright.
 
 ---
 
+## Legacy SSE
+
+> Windows fork addition: connects to servers implementing the **MCP 2024-11-05** HTTP+SSE dual-channel protocol — the transport shape the official TypeScript SDK's `SSEClientTransport` still supports. Use it when a server predates the streamable-HTTP revision and only exposes an SSE channel.
+
+The protocol is dual-channel:
+
+- **GET stream:** one long-lived SSE connection carries **all** server→client messages (responses and notifications)
+- **First event `endpoint`:** the server announces the POST URL for client→server messages (relative paths resolve against the connection URL; cross-origin announcements are rejected)
+- **POST channel:** client→server JSON-RPC messages are POSTed to that endpoint; the server replies `202 Accepted` (also `200`/`204` tolerated)
+
+### Configuration
+
+```yaml
+server:
+  transport: legacy_sse
+  endpoint: http://127.0.0.1:8770/sse    # the SSE (GET) channel
+```
+
+Or ad-hoc from the CLI:
+
+```bash
+mcp2cli --url http://127.0.0.1:8770/sse --transport legacy-sse ls
+```
+
+(`--transport legacy-sse` accepts the kebab-case form; the config file uses the snake_case `legacy_sse`.)
+
+### How It Works
+
+1. **Connect:** mcp2cli opens the GET request and holds the streaming response body
+2. **Endpoint discovery:** reads the first SSE `endpoint` event and resolves the POST URL (same-origin enforced)
+3. **Handshake:** sends `initialize` as a POST; the response arrives on the GET stream
+4. **Operations:** each MCP operation is a POST; responses and server notifications (logging, progress, list-changed) arrive on the GET stream
+5. **Notifications:** forwarded through the standard handler pipeline — same surfacing as other transports
+
+### Key Behaviors
+
+- **Cross-origin POST rejection:** an `endpoint` announcement pointing at a different origin fails the connection — same protection as the official TS SDK
+- **Session persistence:** if the server issues a session ID, it is carried on POSTs (2025-11-25 session semantics over the SSE shape)
+- **Daemon compatible:** the GET stream is held by the connection owner; [Daemon Mode](daemon-mode.md) keeps it warm
+- **Custom headers:** `server.headers` static injection applies to both channels (GET and POST)
+
+### Running a Test Server
+
+Any 2024-11-05-era server works, e.g. an Electron debugger MCP exposing `http://127.0.0.1:8770/sse`.
+
+---
+
 ## Stdio
 
 Spawns a local subprocess and communicates via line-delimited JSON-RPC over stdin/stdout.
@@ -231,16 +280,16 @@ See [Ad-Hoc Connections](ad-hoc-connections.md) for full details.
 
 ## Transport Comparison
 
-| Feature | Streamable HTTP | Stdio | Demo |
-|---------|----------------|-------|------|
-| Remote servers | ✅ | ❌ | ❌ |
-| Local subprocess | ❌ | ✅ | ❌ |
-| Offline operation | ❌ | ❌ | ✅ |
-| Session persistence | Via Mcp-Session-Id | Process lifetime | File-backed |
-| Auth support | ✅ Bearer tokens | ❌ | ❌ |
-| SSE streaming | ✅ | N/A | N/A |
-| Daemon compatible | ✅ | ✅ | ✅ |
-| Startup latency | Network RTT | Process spawn | ~0ms |
+| Feature | Streamable HTTP | Legacy SSE | Stdio | Demo |
+|---------|----------------|------------|-------|------|
+| Remote servers | ✅ | ✅ | ❌ | ❌ |
+| Local subprocess | ❌ | ❌ | ✅ | ❌ |
+| Offline operation | ❌ | ❌ | ❌ | ✅ |
+| Session persistence | Via Mcp-Session-Id | Via session ID (if issued) | Process lifetime | File-backed |
+| Auth support | ✅ Bearer tokens | ✅ Bearer tokens | ❌ | ❌ |
+| SSE streaming | ✅ | ✅ (GET channel) | N/A | N/A |
+| Daemon compatible | ✅ | ✅ | ✅ | ✅ |
+| Startup latency | Network RTT | Network RTT + endpoint event | Process spawn | ~0ms |
 
 ---
 

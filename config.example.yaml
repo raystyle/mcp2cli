@@ -5,12 +5,18 @@ app:
 
 server:
   display_name: Demo MCP Bridge Server
+  # streamable_http | legacy_sse | stdio
   transport: streamable_http
   endpoint: https://demo.invalid/mcp
   # MCP protocol revision: auto (default) probes with server/discover and
   # falls back to the 2025-11-25 initialize handshake; pin 2026-07-28 or
   # 2025-11-25 to skip detection.
   # protocol_version: auto
+  # Optional static headers injected on every HTTP request (applied last,
+  # can override defaults): Host pinning, custom auth headers.
+  # headers:
+  #   Host: mcp.example.com
+  #   X-Custom-Auth: "token-123"
   stdio:
     command: null
     args: []
@@ -45,10 +51,11 @@ events:
 
 # Anonymous usage telemetry — helps us understand which features are used.
 # No sensitive data is collected (no endpoints, arguments, tool names, or URIs).
-# Disable: set enabled: false, or MCP2CLI_TELEMETRY=off, or --no-telemetry flag.
+# Windows fork: DISABLED by default (upstream ships opt-out, default on).
+# Enable: set enabled: true. Disable: MCP2CLI_TELEMETRY=off or --no-telemetry.
 # Respects DO_NOT_TRACK env var (https://consoledonottrack.com/).
 telemetry:
-  enabled: true                                        # Master switch (opt-out)
+  enabled: false                                       # Master switch (fork default: off)
   # endpoint: "https://telemetry.example.com/v1/events" # Optional HTTP collector
   # batch_size: 25                                      # Events per HTTP batch
 

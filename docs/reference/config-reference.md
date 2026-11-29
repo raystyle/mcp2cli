@@ -24,7 +24,7 @@ app:
 
 server:
   display_name: "My MCP Server"              # Human-readable name for --help banners
-  transport: streamable_http                 # streamable_http | stdio
+  transport: streamable_http                 # streamable_http | legacy_sse | stdio
   endpoint: "http://localhost:3001/mcp"      # Required for streamable_http transport
   protocol_version: auto                     # auto | 2026-07-28 | 2025-11-25
   stdio:
@@ -131,7 +131,28 @@ Transport protocol. Values:
 | Value | Description |
 |-------|-------------|
 | `streamable_http` | HTTP JSON-RPC with SSE streaming |
+| `legacy_sse` | MCP 2024-11-05 HTTP+SSE dual channel (GET stream + POST); for servers predating streamable HTTP — see [Transports](../features/transports.md#legacy-sse) |
 | `stdio` | Stdin/stdout with subprocess |
+
+#### `server.headers`
+
+| Type | Default |
+|------|---------|
+| `map<string, string>` | `{}` |
+
+> Windows fork addition: static headers injected on **every** HTTP request
+> (streamable HTTP and legacy SSE), applied last so they can override
+> default headers. Use cases: pinning `Host` on DNS-rebinding-protected
+> servers, custom auth headers upstream doesn't know about.
+
+```yaml
+server:
+  transport: streamable_http
+  endpoint: https://mcp.example.com/mcp
+  headers:
+    Host: mcp.example.com
+    X-Custom-Auth: "token-123"
+```
 
 #### `server.protocol_version`
 

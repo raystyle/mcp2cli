@@ -524,7 +524,7 @@ No server connection is required.",
     ln(&mut out, "mcp2cli config init --name \\fINAME\\fR \\\\");
     ln(
         &mut out,
-        "  [--app \\fIPROFILE\\fR]  [--transport stdio|streamable_http] \\\\",
+        "  [--app \\fIPROFILE\\fR]  [--transport stdio|streamable_http|legacy-sse] \\\\",
     );
     ln(
         &mut out,
@@ -542,7 +542,8 @@ No server connection is required.",
     ln(&mut out, "\\fB--transport\\fR \\fIKIND\\fR");
     ln(
         &mut out,
-        "One of \\fIstreamable_http\\fR (default) or \\fIstdio\\fR.",
+        "One of \\fIstreamable_http\\fR (default), \\fIstdio\\fR, or \
+         \\fIlegacy-sse\\fR (MCP 2024-11-05 HTTP+SSE dual channel).",
     );
     ln(&mut out, ".TP");
     ln(&mut out, "\\fB--endpoint\\fR \\fIURL\\fR");

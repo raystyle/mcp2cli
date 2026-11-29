@@ -4,9 +4,15 @@
 
 ---
 
+> **Windows fork note:** this fork ships telemetry **disabled by default**
+> (`telemetry.enabled: false` — upstream's opt-out model becomes opt-in).
+> Nothing is collected or sent unless you explicitly set
+> `telemetry.enabled: true`. Everything below describes what happens
+> **when you opt in**.
+
 ## Overview
 
-mcp2cli includes opt-out anonymous usage telemetry. It helps the team understand:
+mcp2cli includes anonymous usage telemetry (opt-in in this fork; see note above). It helps the team understand:
 
 - Which features are actually used (and which are dead weight)
 - What transports and configurations are popular
@@ -23,7 +29,8 @@ The system is designed with three principles:
 
 ## Default collector
 
-Out of the box, events are converted to **OTLP/HTTP JSON spans** — the
+When enabled (`telemetry.enabled: true`), events are converted to
+**OTLP/HTTP JSON spans** — the
 standard OpenTelemetry wire format — and POSTed to
 
 ```text

@@ -611,9 +611,7 @@ impl RuntimeHost {
 
         #[cfg(not(any(unix, windows)))]
         {
-            return Err(anyhow!(
-                "link creation is not implemented on this platform"
-            ));
+            return Err(anyhow!("link creation is not implemented on this platform"));
         }
 
         Ok((link_path, target_path))
@@ -876,7 +874,9 @@ fn run_mcp_shim(
     #[cfg(not(unix))]
     {
         let _ = (raw_pipe, server, tool);
-        Err(anyhow!("mcp shim dispatch requires unix (vsock/UDS); use the normal CLI instead"))
+        Err(anyhow!(
+            "mcp shim dispatch requires unix (vsock/UDS); use the normal CLI instead"
+        ))
     }
     #[cfg(unix)]
     match crate::mcp::vsock_shim::target_from_env(server, cache.vsock_port) {
