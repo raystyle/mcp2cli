@@ -1,6 +1,9 @@
-## 0.2.0 (2026-11-30)
+## 0.3.0 (2026-11-30)
 
 Windows 支持 fork 首个全平台版本(daemon Windows 化 + install/PATH + legacy-sse transport)。
+
+> 编号说明:fork 版本号跟随上游递增——上游已发 0.2.x,本版取 0.3.0 避让;
+> crates.io/npm 的 mcp2cli 名归上游,fork 分发走 GitHub Release + install。
 
 ### Features
 

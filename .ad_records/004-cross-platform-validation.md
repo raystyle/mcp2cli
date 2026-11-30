@@ -35,15 +35,15 @@ t45 派单(范围经确认 + 一处修订):验证 mcp2cli daemon 修复(7d5dbfd)
 4. session fixture 硬编码 `python`,Unix 机器 ENOENT → 按平台探测 python3(ade7eb6)
 5. `macos-14` runner 标签被 GitHub 淘汰:mac job 三连在 runner 分配前取消(runner_id=0,steps 空),而 ci.yml 的 `macos-latest` 正常——改 `macos-latest` 后 mac job 正常跑(350320f)
 
-### 发版:v0.2.0(GitHub Release,tag 于 ade7eb6)
+### 发版:v0.2.0(GitHub Release,tag 于 ade7eb6;后因上游 crates.io/npm 已发 0.2.x,重编号为 v0.3.0 并砍掉上游发布 job)
 
 - 5 目标矩阵:windows-x64(上游无,fork 主平台)/linux-x64-gnu/linux-x64-musl/mac-arm64(裁 aarch64-linux 两项与 mac-x64——用户定)
 - npm 平台表同步(win-x64/linux-x64/darwin-arm64);install.sh 探测面同步
 
 ### 部署归口决策
 
-- **归口 = `mcp2cli install` 形态**(--force 覆盖升级 + PATH 幂等,ADR-003 已实测),v0.2.0 release 资产为其供给二进制
-- **切换已执行(2026-11-30,t45 收尾)**:install --force 落 0.2.0 到 `%LOCALAPPDATA%\Programs\mcp2cli`(用户 PATH 74/75 位)→ 旧 daemon 停 → cargo bin 手拷件保底验证后删除 → 新位 daemon(pid 52476,同名管道)→ ida-qihoo 暖会话实弹(open_idb asset.exe + 独立进程 idb_meta 见 9,735 函数)全链通过。归口闭环,手拷件退役
+- **归口 = `mcp2cli install` 形态**(--force 覆盖升级 + PATH 幂等,ADR-003 已实测),v0.3.0 release 资产为其供给二进制
+- **切换已执行(2026-11-30,t45 收尾)**:install --force 落 0.2.0 到 `%LOCALAPPDATA%\Programs\mcp2cli`(用户 PATH 74/75 位)→ 旧 daemon 停 → cargo bin 手拷件保底验证后删除 → 新位 daemon(pid 52476,同名管道)→ ida-qihoo 暖会话实弹(open_idb asset.exe + 独立进程 idb_meta 见 9,735 函数)全链通过。归口闭环,手拷件退役;归口位随后随 v0.3.0 重装升级
 
 ## 是否满足需求
 
