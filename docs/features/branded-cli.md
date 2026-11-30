@@ -201,7 +201,7 @@ The generated config carries over `server`, `defaults.timeout_seconds` and your 
 
 If the server is unreachable while scaffolding, the package is still written, without a snapshot, and the output says why. Run `package snapshot` once the server is back.
 
-`mcp2cli` and names starting with `mcp-` are reserved and rejected as CLI names.
+`mcp2cli` and names starting with `mcp-` are reserved and rejected as CLI names. Host subcommand names (`config`, `link`, `use`, `daemon`, `install`, `uninstall`, `man`, `package`) are only reserved when the binary is invoked as `mcp2cli`; a branded CLI owns its full command surface.
 
 ### `package snapshot`
 

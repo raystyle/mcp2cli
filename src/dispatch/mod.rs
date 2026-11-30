@@ -144,7 +144,7 @@ pub const HOST_BINARY_NAME: &str = "mcp2cli";
 pub fn is_host_command(value: &str) -> bool {
     matches!(
         value,
-        "config" | "link" | "use" | "daemon" | "man" | "package"
+        "config" | "link" | "use" | "daemon" | "install" | "uninstall" | "man" | "package"
     )
 }
 

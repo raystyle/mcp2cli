@@ -48,10 +48,11 @@ use clap::error::ErrorKind;
 use crate::{
     apps::{AppContext, bridge, manifest::CommandManifest},
     cli::{
-        ConfigCommand, DaemonCommand, HostCommand, LinkCommand, ManCommand, PackageCommand,
-        PackageSourceArgs, UseArgs, config_show_output, configs_list_output, link_create_output,
-        man_install_output, package_init_output, package_snapshot_output, parse_host_cli,
-        use_clear_output, use_config_output, use_status_output,
+        ConfigCommand, DaemonCommand, HostCommand, InstallArgs, LinkCommand, ManCommand,
+        PackageCommand, PackageSourceArgs, UninstallArgs, UseArgs, config_show_output,
+        configs_list_output, link_create_output, man_install_output, package_init_output,
+        package_snapshot_output, parse_host_cli, use_clear_output, use_config_output,
+        use_status_output,
     },
     config::{
         ConfigCreateOptions, ResolvedAppConfig, RuntimeLayout, active_config_load_status,
@@ -284,6 +285,8 @@ impl RuntimeHost {
                 }
             },
             HostCommand::Use(args) => self.use_named_config(args)?,
+            HostCommand::Install(args) => self.handle_install(args)?,
+            HostCommand::Uninstall(args) => self.handle_uninstall(args)?,
             HostCommand::Man(args) => match args.command {
                 ManCommand::Install(args) => {
                     let man_dir = args
@@ -545,6 +548,153 @@ impl RuntimeHost {
         let _ = man::install("mcp2cli", &host_content, &man_dir);
 
         Ok(alias_page)
+    }
+
+    /// `mcp2cli install` — copy the binary into the user applications
+    /// directory and register that directory on the user PATH.
+    fn handle_install(&self, args: InstallArgs) -> Result<CommandOutput> {
+        let source = std::env::current_exe().context("failed to locate current executable")?;
+        let install_dir = args
+            .dir
+            .clone()
+            .unwrap_or_else(crate::platform::default_install_dir);
+        fs::create_dir_all(&install_dir)
+            .with_context(|| format!("failed to create {}", install_dir.display()))?;
+        let binary_name = source
+            .file_name()
+            .context("current executable has no file name")?
+            .to_owned();
+        let target = install_dir.join(&binary_name);
+
+        if target.exists() && !args.force {
+            return Err(anyhow!(
+                "{} already exists; pass --force to replace it",
+                target.display()
+            ));
+        }
+        fs::copy(&source, &target)
+            .with_context(|| format!("failed to copy binary to {}", target.display()))?;
+
+        let mut lines = vec![format!("binary: {}", target.display())];
+        let path_note = if args.no_path {
+            "path: skipped (--no-path)".to_owned()
+        } else {
+            match crate::platform::add_to_user_path(&install_dir) {
+                Ok(None) => format!(
+                    "path: {} registered (new terminals pick it up)",
+                    install_dir.display()
+                ),
+                Ok(Some(hint)) => format!("path: {hint}"),
+                Err(e) => format!(
+                    "path: registration failed: {e} (add {} manually)",
+                    install_dir.display()
+                ),
+            }
+        };
+        lines.push(path_note);
+        // link create's Windows copies pin the source path; remind the user
+        // that aliases made from the old location need a rebuild.
+        lines.push(
+            "note: aliases created with `link create` still point at the old binary; \
+             re-run `link create` after installing or upgrading"
+                .to_owned(),
+        );
+
+        let status = if target.exists() {
+            "installed"
+        } else {
+            "failed"
+        };
+        Ok(CommandOutput::new(
+            HOST_BINARY_NAME,
+            "install",
+            format!("installed mcp2cli to {}", install_dir.display()),
+            lines,
+            serde_json::json!({
+                "binary": target.display().to_string(),
+                "dir": install_dir.display().to_string(),
+                "status": status,
+            }),
+        ))
+    }
+
+    /// `mcp2cli uninstall` — remove the installed binary and its PATH entry.
+    fn handle_uninstall(&self, args: UninstallArgs) -> Result<CommandOutput> {
+        let install_dir = args
+            .dir
+            .clone()
+            .unwrap_or_else(crate::platform::default_install_dir);
+        let removed_binary = install_dir.join(
+            // The binary is named like the running exe (install copies the
+            // file name verbatim).
+            std::env::current_exe()
+                .ok()
+                .and_then(|exe| exe.file_name().map(PathBuf::from))
+                .unwrap_or_else(|| PathBuf::from("mcp2cli")),
+        );
+
+        let mut lines = Vec::new();
+        let binary_removed = match fs::remove_file(&removed_binary) {
+            Ok(()) => {
+                lines.push(format!("removed: {}", removed_binary.display()));
+                // Drop the directory too when we made it and it is now empty.
+                if fs::read_dir(&install_dir)
+                    .map(|mut d| d.next().is_none())
+                    .unwrap_or(false)
+                {
+                    let _ = fs::remove_dir(&install_dir);
+                    lines.push(format!("removed empty dir: {}", install_dir.display()));
+                }
+                true
+            }
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => false,
+            Err(e) => {
+                return Err(anyhow!(
+                    "failed to remove {}: {e}",
+                    removed_binary.display()
+                ));
+            }
+        };
+
+        let path_removed = if args.keep_path {
+            false
+        } else {
+            match crate::platform::remove_from_user_path(&install_dir) {
+                Ok(()) => {
+                    lines.push(format!("path: entry for {} removed", install_dir.display()));
+                    true
+                }
+                Err(e) => {
+                    lines.push(format!("path: removal failed: {e}"));
+                    false
+                }
+            }
+        };
+
+        if !binary_removed && !path_removed {
+            lines.push(format!(
+                "nothing installed at {} (use --dir if you installed elsewhere)",
+                removed_binary.display()
+            ));
+        }
+
+        let status = if binary_removed || path_removed {
+            "uninstalled"
+        } else {
+            "not_installed"
+        };
+        Ok(CommandOutput::new(
+            HOST_BINARY_NAME,
+            "uninstall",
+            format!("uninstall complete ({status})"),
+            lines,
+            serde_json::json!({
+                "dir": install_dir.display().to_string(),
+                "binary_removed": binary_removed,
+                "path_removed": path_removed,
+                "status": status,
+            }),
+        ))
     }
 
     fn create_self_link(

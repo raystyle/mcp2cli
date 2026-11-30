@@ -661,6 +661,27 @@ alive). Unix uses a domain socket, Windows a named pipe (\\\\.\\\\pipe\\\\mcp2cl
     ln(&mut out, "mcp2cli daemon status [--name \\fINAME\\fR]");
     ln(&mut out, ".fi");
 
+    ln(&mut out, ".SS install|uninstall");
+    ln(
+        &mut out,
+        "Install mcp2cli as a user-level global command: copy the binary into \
+%LOCALAPPDATA%\\\\Programs\\\\mcp2cli (Unix: ~/.local/bin) and register the \
+directory on the user PATH (HKCU via the registry API, never setx; \
+WM_SETTINGCHANGE broadcast). uninstall removes the binary, the empty \
+directory, and exactly the PATH entry install added.",
+    );
+    ln(&mut out, ".PP");
+    ln(&mut out, ".nf");
+    ln(
+        &mut out,
+        "mcp2cli install [--dir \\fIDIR\\fR] [--no-path] [--force]",
+    );
+    ln(
+        &mut out,
+        "mcp2cli uninstall [--dir \\fIDIR\\fR] [--keep-path]",
+    );
+    ln(&mut out, ".fi");
+
     ln(&mut out, ".SS package init|snapshot");
     ln(
         &mut out,

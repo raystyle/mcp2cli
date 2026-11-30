@@ -29,7 +29,7 @@ const EDGES = [
   { src: "src/cli/mod.rs", dst: "src/man.rs", why: "CLI 面 → man 页" },
   { src: "src/man.rs", dst: "docs/reference/cli-reference.md", why: "man 正本 → cli 参考双正本之一" },
   { src: "src/telemetry.rs", dst: "docs/telemetry-collection.md", why: "遥测行为 → 遥测文档", ignore: "遥测对外行为(默认关/开关/OPTLP 形态)已同步;滞后信号均来自测试代码重构,非行为面" },
-  { src: "src/runtime", dst: "docs/features/daemon-mode.md", why: "daemon 运行时 → daemon 文档" },
+  { src: "src/runtime", dst: "docs/features/daemon-mode.md", why: "daemon 运行时 → daemon 文档(daemon.rs 改动);host.rs 的 install/uninstall 类改动属 cli-reference 面", ignore: "mtime 噪音:src 边源是目录粒度,host.rs(host 命令面,属 cli-reference)比 daemon.rs 新时误报;daemon.rs 行为变更时按 deps 反查" },
   { src: "src/output", dst: "docs/features/output-formats.md", why: "输出格式实现 → 文档" },
   { src: "src/app", dst: "docs/features/discovery-driven-cli.md", why: "命令生成 → 文档(flag 默认值语义等)" },
   { src: "src/auth", dst: "docs/features/authentication.md", why: "OAuth/bearer → 认证文档", ignore: "mtime 噪音:本仓 auth 文档滞后信号均来自 cfg 门/测试导入等非行为改动;认证行为变更时按 deps 反查同步" },

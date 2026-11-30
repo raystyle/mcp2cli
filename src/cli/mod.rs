@@ -69,10 +69,40 @@ pub enum HostCommand {
     Use(UseArgs),
     /// Manage the background daemon that keeps MCP connections warm
     Daemon(DaemonArgs),
+    /// Install mcp2cli into the user applications directory and register PATH
+    Install(InstallArgs),
+    /// Remove the installed mcp2cli and its PATH registration
+    Uninstall(UninstallArgs),
     /// Install man pages for mcp2cli and its aliases
     Man(ManArgs),
     /// Package a config as a CLI published under its own name
     Package(PackageArgs),
+}
+
+#[derive(Debug, Args)]
+pub struct InstallArgs {
+    /// Install to a custom directory instead of the default user location
+    /// (Windows: %LOCALAPPDATA%\Programs\mcp2cli; Unix: ~/.local/bin).
+    #[arg(long)]
+    pub dir: Option<std::path::PathBuf>,
+    /// Skip the PATH registration (binary is copied, PATH untouched).
+    #[arg(long = "no-path", default_value_t = false)]
+    pub no_path: bool,
+    /// Overwrite an existing installation.
+    #[arg(long)]
+    pub force: bool,
+}
+
+#[derive(Debug, Args)]
+pub struct UninstallArgs {
+    /// Uninstall from a custom directory (must match where install put it
+    /// when --dir was used).
+    #[arg(long)]
+    pub dir: Option<std::path::PathBuf>,
+    /// Also remove the PATH registration (default: removed when the entry
+    /// points at the install directory).
+    #[arg(long = "keep-path", default_value_t = false)]
+    pub keep_path: bool,
 }
 
 #[derive(Debug, Args)]

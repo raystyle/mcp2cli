@@ -134,7 +134,7 @@ mcp2cli link create --name email \
 | `--man-dir <PATH>` | | Man page install directory (default: `~/.local/share/man/man1`) |
 | `--no-man` | | Skip man page generation and installation |
 
-Reserved names: `mcp2cli`, `config`, `link`, `use`, `daemon`, `man`, `package`.
+Reserved names: `mcp2cli`, `config`, `link`, `use`, `daemon`, `install`, `uninstall`, `man`, `package`.
 
 ```bash
 # Install an `email` alias bound to the active/email config
@@ -153,6 +153,24 @@ mcp2cli daemon start <CONFIG_NAME>    # Start daemon for config
 mcp2cli daemon stop <CONFIG_NAME>     # Stop running daemon
 mcp2cli daemon status [CONFIG_NAME]   # Check daemon status
 ```
+
+### `install` / `uninstall`
+
+Install mcp2cli as a user-level global command: copy the binary into the
+user applications directory and register that directory on the user PATH
+(Windows fork addition).
+
+```bash
+mcp2cli install [--dir <DIR>] [--no-path] [--force]
+mcp2cli uninstall [--dir <DIR>] [--keep-path]
+```
+
+Default directory: Windows `%LOCALAPPDATA%\Programs\mcp2cli`, Unix
+`~/.local/bin`. Windows PATH registration writes `HKCU\Environment` via the
+registry API (never `setx` — it truncates at 1024 chars) and broadcasts
+`WM_SETTINGCHANGE` so new terminals pick it up without logging out.
+`uninstall` removes the binary, the empty directory, and only the exact PATH
+entry it added — the PATH is restored byte for byte.
 
 ### `man install`
 
