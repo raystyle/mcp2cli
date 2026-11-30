@@ -22,7 +22,7 @@ const ROOT = join(import.meta.dirname, "..");
  */
 const EDGES = [
   // ── 行为契约边:src 是事实源,文档必须回声 ──
-  { src: "src/mcp/client.rs", dst: "docs/features/transports.md", why: "transport 实现 → transports 文档" },
+  { src: "src/mcp/client.rs", dst: "docs/features/transports.md", why: "transport 实现 → transports 文档;daemon 路由/会话管理类改动不触发此边(另见 src/runtime→daemon-mode.md)", ignore: "mtime 噪音:client.rs 同时承载 transport 与 daemon 路由两域,后者改动不应要求 transports 文档回看" },
   { src: "src/config/mod.rs", dst: "docs/reference/config-reference.md", why: "config 字段 → 配置参考" },
   { src: "src/config/mod.rs", dst: "config.example.yaml", why: "config 字段 → 示例配置" },
   { src: "src/cli/mod.rs", dst: "docs/reference/cli-reference.md", why: "CLI 面 → 命令行参考" },

@@ -114,9 +114,8 @@ local echo --message hello    # ~50ms
 
 The detection happens in `build_client()`:
 1. Check if `instances/<name>/daemon.json` exists
-2. Verify the PID is still alive
-3. Verify the IPC endpoint is connectable (Unix socket file / named pipe)
-4. If all checks pass → use `DaemonMcpClient` instead of direct transport
+2. Verify the `daemon.lock` file lock is held (lock-authoritative: a held lock is a live daemon; a free lock means it died and the OS released it)
+3. If the lock is held → use `DaemonMcpClient` instead of direct transport. No IPC-endpoint existence probe — on Windows the named pipe path is not in the filesystem namespace and `Path::exists()` is always false for it; the connection itself is made per-request with `ERROR_PIPE_BUSY` retry.
 
 ---
 
