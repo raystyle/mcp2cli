@@ -74,3 +74,15 @@ webpki-roots = "1.0"
 assert_cmd = "2.0"
 predicates = "3.1"
 tempfile = "3.20.0"
+
+# Windows daemon: named-pipe IPC, single-instance file lock (LockFileEx),
+# non-inheritable stdio around the daemon spawn, TerminateProcess. Unix
+# uses libc (flock/kill) instead.
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_System_Threading",
+    "Win32_System_IO",
+    "Win32_System_Console",
+    "Win32_Storage_FileSystem",
+] }

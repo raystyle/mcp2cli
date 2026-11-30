@@ -662,21 +662,54 @@ impl RuntimeHost {
                     return Ok(());
                 }
 
-                // Spawn a background child process
+                // Spawn a background child process. On Windows, marking our
+                // own std handles non-inheritable around the spawn is
+                // essential: CreateProcess with bInheritHandles passes every
+                // inheritable handle to the child, and an inherited stdout/
+                // stderr pipe write end keeps the *caller's* capture pipe
+                // open after this process exits — tests reading to EOF (or a
+                // shell `$(...)` capture) block forever. The daemon then gets
+                // exactly its three NUL stdio handles and nothing else.
                 let exe = std::env::current_exe()
                     .map_err(|e| anyhow!("failed to locate current executable: {}", e))?;
-                let child = tokio::process::Command::new(&exe)
+                #[cfg(windows)]
+                let _inherit_guard = crate::platform::NonInheritableStdio::new();
+                let mut command = tokio::process::Command::new(&exe);
+                command
                     .arg("daemon")
                     .arg("start")
                     .arg(&name)
                     .env("MCP2CLI_DAEMON_FOREGROUND", "1")
                     .stdin(std::process::Stdio::null())
                     .stdout(std::process::Stdio::null())
-                    .stderr(std::process::Stdio::null())
+                    .stderr(std::process::Stdio::null());
+                #[cfg(windows)]
+                {
+                    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
+                    const DETACHED_PROCESS: u32 = 0x0000_0008;
+                    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
+                    command.creation_flags(
+                        CREATE_NO_WINDOW | DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP,
+                    );
+                }
+                let child = command
                     .spawn()
                     .map_err(|e| anyhow!("failed to spawn daemon process: {}", e))?;
+                drop(_inherit_guard);
 
                 let pid = child.id().unwrap_or(0);
+                let ipc_endpoint = {
+                    // Report the endpoint the daemon actually listens on: the
+                    // Unix socket path on Unix, the named pipe on Windows.
+                    #[cfg(windows)]
+                    {
+                        daemon::daemon_pipe_name(&self.layout, &name)
+                    }
+                    #[cfg(not(windows))]
+                    {
+                        self.layout.daemon_socket_path(&name).display().to_string()
+                    }
+                };
                 let output = CommandOutput::new(
                     HOST_BINARY_NAME,
                     "daemon start",
@@ -684,10 +717,7 @@ impl RuntimeHost {
                     vec![
                         format!("config: {}", name),
                         format!("pid: {}", pid),
-                        format!(
-                            "socket: {}",
-                            self.layout.daemon_socket_path(&name).display()
-                        ),
+                        format!("ipc: {}", ipc_endpoint),
                     ],
                     serde_json::json!({ "config": name, "pid": pid, "status": "started" }),
                 );

@@ -2,10 +2,11 @@
 
 Keep MCP connections warm between CLI invocations. Eliminate server startup overhead for stdio subprocesses and reduce latency for HTTP connections.
 
-> **Windows fork note:** daemon mode is **Unix-only** in this fork. The
-> daemon's IPC relies on Unix domain sockets; on Windows, daemon commands
-> report "not supported" and every invocation connects directly (the
-> per-invocation handshake cost is acceptable for interactive use).
+> **Windows fork note:** the daemon is available on Windows too — the IPC
+> channel is a named pipe (`\\.\pipe\mcp2cli-<config>-<data-root-hash>`) instead of a Unix
+> domain socket. `daemon start/stop/status` and transparent CLI routing all
+> work; the same named config resolves to the same warm session on both
+> platforms.
 
 ---
 
@@ -92,7 +93,7 @@ other-server: not running
 mcp2cli daemon stop my-server
 ```
 
-Sends SIGTERM to the daemon process and cleans up the PID file and socket.
+On Unix this sends SIGTERM; on Windows it writes a stop sentinel file the daemon's watch loop polls for (and falls back to `TerminateProcess` via the Win32 API if it doesn't exit within the grace period), then cleans up the PID file.
 
 ---
 
@@ -114,14 +115,14 @@ local echo --message hello    # ~50ms
 The detection happens in `build_client()`:
 1. Check if `instances/<name>/daemon.json` exists
 2. Verify the PID is still alive
-3. Verify the Unix socket exists
+3. Verify the IPC endpoint is connectable (Unix socket file / named pipe)
 4. If all checks pass → use `DaemonMcpClient` instead of direct transport
 
 ---
 
 ## Daemon Protocol
 
-The daemon communicates over a Unix socket using a simple newline-delimited JSON protocol:
+The daemon communicates over its IPC channel (Unix socket / named pipe) using a simple newline-delimited JSON protocol:
 
 ```text
 Client → Daemon:  {"InvokeAction":{"capability":"echo","arguments":{"message":"hello"},"background":false}}\n
@@ -137,7 +138,8 @@ Each request is one line of JSON (a serialized `McpOperation`), and the response
 | File | Purpose |
 |------|---------|
 | `instances/<name>/daemon.json` | PID file with process metadata |
-| `instances/<name>/daemon.sock` | Unix domain socket for IPC (restricted to `0600`, owner-only) |
+| `instances/<name>/daemon.lock` | Single-instance lock (herdr-core core.lock pattern): the daemon holds an exclusive OS file lock (`LockFileEx` / `flock`) for its whole lifetime — the OS releases it when the process dies, so a stale PID file can never fake a live daemon (and PID reuse can't confuse status) |
+| `instances/<name>/daemon.sock` | Unix domain socket for IPC (restricted to `0600`, owner-only) — Unix only; Windows uses `\\.\pipe\mcp2cli-<name>-<data-root-hash>` |
 
 ### PID File Format
 
@@ -155,8 +157,8 @@ Each request is one line of JSON (a serialized `McpOperation`), and the response
 ## Graceful Shutdown
 
 The daemon handles:
-- **SIGTERM** — graceful shutdown, cleans up PID file and socket
-- **SIGINT (Ctrl+C)** — same as SIGTERM
+- **SIGTERM** (Unix) / **stop sentinel** (Windows) — graceful shutdown, cleans up PID file and IPC endpoint
+- **SIGINT (Ctrl+C)** — same as above
 - **Stale detection** — if the PID file exists but the process is dead, mcp2cli cleans up automatically
 
 ---

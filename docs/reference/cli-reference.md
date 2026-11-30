@@ -144,7 +144,9 @@ mcp2cli link create --name email
 
 ### `daemon`
 
-Manage background daemon processes.
+Manage background daemon processes (Windows fork: available on Windows too —
+IPC is a named pipe `\\.\pipe\mcp2cli-<CONFIG_NAME>-<data-root-hash>` instead
+of a Unix socket).
 
 ```bash
 mcp2cli daemon start <CONFIG_NAME>    # Start daemon for config

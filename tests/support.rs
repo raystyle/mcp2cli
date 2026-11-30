@@ -115,6 +115,38 @@ events:
         std::fs::write(&path, yaml).expect("config should be written");
         path
     }
+
+    /// Write a stdio config pinned to the legacy 2025-11-25 handshake,
+    /// running a named fixture script with `python` (Windows-friendly;
+    /// `write_fake_stdio_config` uses `python3`).
+    pub fn write_session_stdio_config(&self, name: &str, fixture_script: &str) -> PathBuf {
+        let script = Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("tests/fixtures")
+            .join(fixture_script);
+        let config_dir = self.config_dir().join("configs");
+        std::fs::create_dir_all(&config_dir).expect("config dir should be created");
+        let path = config_dir.join(format!("{}.yaml", name));
+        let yaml = format!(
+            r#"schema_version: 1
+app:
+  profile: bridge
+server:
+  display_name: Session Fixture Server ({name})
+  transport: stdio
+  protocol_version: '2025-11-25'
+  stdio:
+    command: python
+    args:
+      - '{script}'
+events:
+  enable_stdio_events: false
+"#,
+            name = name,
+            script = script.display(),
+        );
+        std::fs::write(&path, yaml).expect("config should be written");
+        path
+    }
 }
 
 /// Build an `assert_cmd::Command` for the mcp2cli binary with the fixture's

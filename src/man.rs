@@ -651,7 +651,8 @@ and installed automatically unless \\fB--no-man\\fR is given.",
     ln(
         &mut out,
         "Manage a background daemon that keeps the MCP session warm between invocations, \
-eliminating cold-start latency.",
+eliminating cold-start latency (and, for session-bound servers, keeping the MCP session \
+alive). Unix uses a domain socket, Windows a named pipe (\\\\.\\\\pipe\\\\mcp2cli-\\fINAME\\fR).",
     );
     ln(&mut out, ".PP");
     ln(&mut out, ".nf");

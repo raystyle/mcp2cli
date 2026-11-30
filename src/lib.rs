@@ -77,6 +77,7 @@ pub mod mcp;
 pub mod observability;
 pub mod output;
 pub mod package;
+pub mod platform;
 pub mod runtime;
 pub mod telemetry;
 pub mod tls;

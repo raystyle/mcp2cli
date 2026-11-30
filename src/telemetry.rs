@@ -925,11 +925,7 @@ mod tests {
         let mut buf = Vec::new();
         let mut chunk = [0_u8; 8192];
         let mut want = None;
-        loop {
-            let n = match stream.read(&mut chunk) {
-                Ok(n) => n,
-                Err(_) => break,
-            };
+        while let Ok(n) = stream.read(&mut chunk) {
             if n == 0 {
                 break;
             }

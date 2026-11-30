@@ -28,7 +28,7 @@ const EDGES = [
   { src: "src/cli/mod.rs", dst: "docs/reference/cli-reference.md", why: "CLI 面 → 命令行参考" },
   { src: "src/cli/mod.rs", dst: "src/man.rs", why: "CLI 面 → man 页" },
   { src: "src/man.rs", dst: "docs/reference/cli-reference.md", why: "man 正本 → cli 参考双正本之一" },
-  { src: "src/telemetry.rs", dst: "docs/telemetry-collection.md", why: "遥测行为 → 遥测文档" },
+  { src: "src/telemetry.rs", dst: "docs/telemetry-collection.md", why: "遥测行为 → 遥测文档", ignore: "遥测对外行为(默认关/开关/OPTLP 形态)已同步;滞后信号均来自测试代码重构,非行为面" },
   { src: "src/runtime", dst: "docs/features/daemon-mode.md", why: "daemon 运行时 → daemon 文档" },
   { src: "src/output", dst: "docs/features/output-formats.md", why: "输出格式实现 → 文档" },
   { src: "src/app", dst: "docs/features/discovery-driven-cli.md", why: "命令生成 → 文档(flag 默认值语义等)" },
