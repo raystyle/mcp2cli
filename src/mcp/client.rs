@@ -171,18 +171,18 @@ pub async fn build_client(
     layout: &RuntimeLayout,
     config: Option<&ResolvedAppConfig>,
 ) -> Result<Box<dyn McpClient>> {
-    // If a daemon is running for this config, use the daemon client
+    // If a daemon is running for this config, use the daemon client.
+    // daemon_status is lock-authoritative (a held lock = a live daemon), so
+    // no socket existence probe: on Windows the pipe path is not in the
+    // filesystem namespace and `Path::exists()` is always false for it.
     if let Some(config) = config
         && let Ok(Some(info)) = crate::runtime::daemon::daemon_status(layout, &config.name)
     {
-        let socket = std::path::PathBuf::from(&info.socket_path);
-        if socket.exists() {
-            tracing::info!(config = %config.name, pid = info.pid, "using running daemon");
-            return Ok(Box::new(DaemonMcpClient {
-                config_name: config.name.clone(),
-                socket_path: socket,
-            }));
-        }
+        tracing::info!(config = %config.name, pid = info.pid, "using running daemon");
+        return Ok(Box::new(DaemonMcpClient {
+            config_name: config.name.clone(),
+            socket_path: std::path::PathBuf::from(&info.socket_path),
+        }));
     }
 
     match select_client_mode(config) {
