@@ -98,10 +98,18 @@ jobs:
           set -euo pipefail
           version="${{ needs.plan.outputs.version }}"
           target="${{ matrix.target }}"
-          bin="target/${target}/release/mcp2cli"
+          # Windows binaries carry an .exe suffix; the archive keeps a bare
+          # `mcp2cli.exe` inside so it runs straight after extraction.
+          if [[ "$target" == *windows* ]]; then
+            bin="target/${target}/release/mcp2cli.exe"
+            staged_name="mcp2cli.exe"
+          else
+            bin="target/${target}/release/mcp2cli"
+            staged_name="mcp2cli"
+          fi
           stage="mcp2cli-${version}-${target}"
           mkdir -p "$stage"
-          cp "$bin" "$stage/mcp2cli"
+          cp "$bin" "$stage/$staged_name"
           cp LICENSE "$stage/" 2>/dev/null || true
           cp README.md "$stage/" 2>/dev/null || true
           tar -cJf "${stage}.tar.xz" "$stage"
@@ -116,6 +124,7 @@ jobs:
           echo "sha256=${stage}.tar.xz.sha256"     >> "$GITHUB_OUTPUT"
 
       - name: Upload to release
+        shell: bash
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |

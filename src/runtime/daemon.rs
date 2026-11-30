@@ -35,11 +35,17 @@ impl RuntimeLayout {
     /// Path to the Unix socket for a daemon (Unix only; Windows uses a
     /// named pipe whose name derives from the config, see
     /// [`daemon_pipe_name`]).
+    ///
+    /// Unix domain socket paths are capped at ~104 bytes (`sun_path`) on
+    /// macOS and 108 on Linux. The user data dir nests several levels deep
+    /// (and on macOS can live under a long TMPDIR when relocated), which
+    /// overflows that cap — herdr-core hit the same wall and binds its
+    /// holder socket in the OS temp dir under a short salted name instead.
+    /// We do the same: `$(tempdir)/mcp2cli-<config>-<hash>`, where the salt
+    /// is the data root so parallel layouts don't collide.
     pub fn daemon_socket_path(&self, config_name: &str) -> PathBuf {
-        self.data_root
-            .join("instances")
-            .join(config_name)
-            .join("daemon.sock")
+        let socket_name = short_socket_name(config_name, &self.data_root);
+        std::env::temp_dir().join(socket_name)
     }
 
     /// Path to the daemon's single-instance lock file. The running daemon
@@ -54,6 +60,17 @@ impl RuntimeLayout {
             .join(config_name)
             .join("daemon.lock")
     }
+}
+
+/// Short, collision-free socket file name: `mcp2cli-<config>-<hash>` where
+/// the salt is the data root (the same discipline as the Windows pipe
+/// name). Stays far under the 104-byte `sun_path` cap for any config name
+/// the validator allows.
+fn short_socket_name(config_name: &str, data_root: &Path) -> String {
+    use std::hash::{Hash, Hasher};
+    let mut hasher = std::collections::hash_map::DefaultHasher::new();
+    data_root.hash(&mut hasher);
+    format!("mcp2cli-{config_name}-{:x}", hasher.finish())
 }
 
 /// Try to take the exclusive daemon lock (herdr-core core.lock pattern:
