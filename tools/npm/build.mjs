@@ -25,10 +25,10 @@ const REPO = resolve(HERE, "..", "..");
 
 // Linux ships the musl builds: statically linked, so one binary runs on every
 // distribution. The glibc builds require whatever glibc the CI runner had.
+// Windows ships the msvc build (the fork's primary platform).
 const PLATFORMS = [
+  { key: "win-x64", os: "win32", cpu: "x64", target: "x86_64-pc-windows-msvc" },
   { key: "linux-x64", os: "linux", cpu: "x64", target: "x86_64-unknown-linux-musl" },
-  { key: "linux-arm64", os: "linux", cpu: "arm64", target: "aarch64-unknown-linux-musl" },
-  { key: "darwin-x64", os: "darwin", cpu: "x64", target: "x86_64-apple-darwin" },
   { key: "darwin-arm64", os: "darwin", cpu: "arm64", target: "aarch64-apple-darwin" },
 ];
 

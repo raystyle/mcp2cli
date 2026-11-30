@@ -206,7 +206,7 @@ Do mock it in unit tests via the `TestMcpClient` in `mcp/client.rs`.
 
 The following cannot be used as config or alias names:
 
-`mcp2cli`, `config`, `link`, `use`, `daemon`, `man`
+`mcp2cli`, `config`, `link`, `use`, `daemon`, `install`, `uninstall`, `man`, `package`
 
 All are enforced in `RuntimeHost::ensure_host_config_name()`.
 

@@ -46,6 +46,10 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Windows x64 (msvc) — the fork's primary platform.
+          - target: x86_64-pc-windows-msvc
+            os: windows-latest
+            cross: false
           # Native x86_64 Linux (GNU libc).
           - target: x86_64-unknown-linux-gnu
             os: ubuntu-latest
@@ -55,21 +59,6 @@ jobs:
           - target: x86_64-unknown-linux-musl
             os: ubuntu-latest
             cross: true
-          # ARM64 Linux.
-          - target: aarch64-unknown-linux-gnu
-            os: ubuntu-latest
-            cross: true
-          # ARM64 Linux musl.
-          - target: aarch64-unknown-linux-musl
-            os: ubuntu-latest
-            cross: true
-          # Intel macOS — cross-compiled from arm64 runner since
-          # macos-13 (the last Intel-host runner) is being retired.
-          # Rust supports x86_64-apple-darwin natively from Apple
-          # Silicon via `rustup target add`.
-          - target: x86_64-apple-darwin
-            os: macos-14
-            cross: false
           # Apple Silicon macOS.
           - target: aarch64-apple-darwin
             os: macos-14

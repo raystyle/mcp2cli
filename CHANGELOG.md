@@ -1,3 +1,40 @@
+## 0.2.0 (2026-11-30)
+
+Windows 支持 fork 首个全平台版本(daemon Windows 化 + install/PATH + legacy-sse transport)。
+
+### Features
+
+- **daemon:** Windows daemon mode via named pipe IPC — single-instance mutex
+  modeled on herdr-core's core.lock (`daemon.lock` held for the daemon's whole
+  lifetime, released by the OS on death), `daemon start/stop/status` fully
+  wired, and CLI routing gated on the lock authority. Repeated invocations of
+  the same config reuse one warm MCP session, fixing session-bound servers
+  (e.g. ida-mcp worker leases) that broke under per-process sessions
+- **install:** `mcp2cli install` / `uninstall` — user-level global command.
+  Copies the binary into `%LOCALAPPDATA%\Programs\mcp2cli` (Unix:
+  `~/.local/bin`) and registers the user PATH via the registry API (never
+  `setx` — it truncates at 1024 chars) with a `WM_SETTINGCHANGE` broadcast;
+  uninstall removes the binary and restores the PATH byte for byte
+- **transports:** new `legacy_sse` transport — the MCP 2024-11-05 HTTP+SSE
+  dual-channel client (GET stream carries all server→client messages, first
+  `endpoint` event announces the POST URL, cross-origin rejected), matching
+  the official TypeScript SDK's `SSEClientTransport`
+- **headers:** `server.headers` static header injection on every HTTP request
+  (Host pinning for DNS-rebinding-protected servers, custom auth headers)
+
+### Fixes
+
+- **windows:** full compile-and-run path (`vsock_shim`/`daemon`/`sinks` Unix
+  paths cfg-gated; `link create` copies instead of symlinks; directory
+  discovery falls back to `USERPROFILE`)
+- **telemetry:** disabled by default (upstream ships opt-out, default on)
+- **cli:** untouched JSON-schema defaults are no longer shipped to servers —
+  "exactly one of X or Y" tool contracts stay valid; JSON `null` defaults no
+  longer become literal `"null"` string defaults
+- **daemon:** pipe names salted with the data-root hash (no cross-layout
+  collisions), PID-reuse-proof status, detached spawn with non-inheritable
+  stdio (no parent pipe leaks), `TerminateProcess` API fallback on stop
+
 ## 0.1.10 (2026-09-21)
 
 ### Features

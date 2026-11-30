@@ -67,19 +67,19 @@ detect_target() {
             fi
             case "$uname_m" in
                 x86_64|amd64)  printf 'x86_64-unknown-linux-%s' "$libc" ;;
-                aarch64|arm64) printf 'aarch64-unknown-linux-%s' "$libc" ;;
+                aarch64|arm64) err "Linux arm64 builds are no longer published; use x86_64 or build from source"; exit 1 ;;
                 *) err "unsupported Linux arch: $uname_m"; exit 1 ;;
             esac
             ;;
         Darwin)
             case "$uname_m" in
-                x86_64)        printf 'x86_64-apple-darwin' ;;
                 arm64|aarch64) printf 'aarch64-apple-darwin' ;;
+                x86_64)        err "macOS x86_64 builds are no longer published; use an arm64 machine or build from source"; exit 1 ;;
                 *) err "unsupported macOS arch: $uname_m"; exit 1 ;;
             esac
             ;;
         *)
-            err "unsupported OS: $uname_s (Windows is not yet shipped; track https://github.com/${REPO}/issues)"
+            err "unsupported OS: $uname_s (Windows: download the x86_64-pc-windows-msvc asset from the release, or build from source)"
             exit 1
             ;;
     esac

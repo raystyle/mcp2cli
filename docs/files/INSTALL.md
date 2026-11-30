@@ -10,8 +10,8 @@ dependencies, no configuration, and no server to start exploring.
 | Requirement | Minimum version |
 |-------------|----------------|
 | Rust toolchain | 1.85 (edition 2024) |
-| Operating system | Linux, macOS |
-| Architecture | x86_64, aarch64 |
+| Operating system | Windows, Linux, macOS |
+| Architecture | x86_64 (Windows/Linux), arm64 (macOS) |
 
 For integration tests a Node.js runtime (≥18) is recommended to run the
 `@modelcontextprotocol/server-everything` reference server.
@@ -20,7 +20,7 @@ For integration tests a Node.js runtime (≥18) is recommended to run the
 
 ## One-command install (recommended)
 
-The fastest path — one line, works on any POSIX shell:
+The fastest path — one line, works on any POSIX shell (Linux, macOS):
 
 ```bash
 curl -fsSL https://mcp2cli.dev/install.sh | sh
@@ -31,6 +31,10 @@ Or with `wget`:
 ```bash
 wget -qO- https://mcp2cli.dev/install.sh | sh
 ```
+
+**Windows**: download the `x86_64-pc-windows-msvc` asset from the
+[latest release](https://github.com/raystyle/mcp2cli/releases), then run
+`mcp2cli install` once to place it on your PATH as a global command.
 
 The script is served straight from the mcp2cli.dev site
 (`site/public/install.sh` in this repo, if you want to read it
