@@ -33,6 +33,7 @@ t45 派单(范围经确认 + 一处修订):验证 mcp2cli daemon 修复(7d5dbfd)
 2. macOS Unix socket 路径超长(104 字节上限,TMPDIR 嵌套溢出)→ socket 挪 OS 临时目录短名(f9bee4d,herdr-core 同款坑同款解)
 3. Windows 打包缺 `.exe` 后缀 + Upload 步 PowerShell 炸 `\` 续行(f9bee4d,补 shell: bash)
 4. session fixture 硬编码 `python`,Unix 机器 ENOENT → 按平台探测 python3(ade7eb6)
+5. `macos-14` runner 标签被 GitHub 淘汰:mac job 三连在 runner 分配前取消(runner_id=0,steps 空),而 ci.yml 的 `macos-latest` 正常——改 `macos-latest` 后 mac job 正常跑(350320f)
 
 ### 发版:v0.2.0(GitHub Release,tag 于 ade7eb6)
 
