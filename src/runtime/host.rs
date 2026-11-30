@@ -845,6 +845,7 @@ impl RuntimeHost {
                 let child = command
                     .spawn()
                     .map_err(|e| anyhow!("failed to spawn daemon process: {}", e))?;
+                #[cfg(windows)]
                 drop(_inherit_guard);
 
                 let pid = child.id().unwrap_or(0);
