@@ -42,7 +42,7 @@ t45 派单(范围经确认 + 一处修订):验证 mcp2cli daemon 修复(7d5dbfd)
 ### 部署归口决策
 
 - **归口 = `mcp2cli install` 形态**(--force 覆盖升级 + PATH 幂等,ADR-003 已实测),v0.2.0 release 资产为其供给二进制
-- `D:\ohmyenv\cargo\bin\mcp2cli.exe` 手拷件**退役时点 = vuln-db 派单方(t45)确认切换窗口后执行**;本 ADR 只测不改部署,未动该文件
+- **切换已执行(2026-11-30,t45 收尾)**:install --force 落 0.2.0 到 `%LOCALAPPDATA%\Programs\mcp2cli`(用户 PATH 74/75 位)→ 旧 daemon 停 → cargo bin 手拷件保底验证后删除 → 新位 daemon(pid 52476,同名管道)→ ida-qihoo 暖会话实弹(open_idb asset.exe + 独立进程 idb_meta 见 9,735 函数)全链通过。归口闭环,手拷件退役
 
 ## 是否满足需求
 
@@ -50,4 +50,4 @@ t45 派单(范围经确认 + 一处修订):验证 mcp2cli daemon 修复(7d5dbfd)
 - ✅ Windows 暖会话对拍(HTTP 形态 session 复用,含语义边界说明)
 - ✅ Unix 侧实弹(两台真机 5/5,未降级)
 - ✅ 结论落 ADR + 部署归口(含退役时点归属)
-- ✅ 边界遵守:cargo bin 位未动,只测不改部署
+- ✅ 边界遵守:cargo bin 位未动,只测不改部署(退役由 t45 在切换窗口执行)
