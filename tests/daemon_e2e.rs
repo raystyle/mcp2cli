@@ -78,15 +78,17 @@ fn status_json(fixture: &TestFixture) -> String {
 }
 
 /// Poll until the daemon status reaches the wanted state, or panic with
-/// the last status output after `timeout`.
-fn wait_for_status(fixture: &TestFixture, want_running: bool) {
+/// the last status output after `timeout`. Returns the daemon PID when
+/// `want_running` was observed (callers use it for parent-chain
+/// assertions); `None` when the "not running" state was observed.
+fn wait_for_status(fixture: &TestFixture, want_running: bool) -> Option<String> {
     let deadline = Instant::now() + Duration::from_secs(15);
     let mut last;
     loop {
         last = status_json(fixture);
         let running = last.contains("\"status\": \"running\"");
         if running == want_running {
-            return;
+            return extract_json_pid(&last);
         }
         assert!(
             Instant::now() < deadline,
@@ -100,6 +102,12 @@ fn wait_for_status(fixture: &TestFixture, want_running: bool) {
 
 /// The core e2e claim: with the daemon up, two separate CLI invocations
 /// reach the same server process (same reported PID).
+///
+/// Routing assertion (added after the socket.exists() cold-connect bug):
+/// same-PID alone could pass if the daemon merely coincided — here we also
+/// require the warm server process to be a *descendant of the daemon
+/// process* (the daemon spawns and owns the stdio server; a cold CLI spawns
+/// its own). That pins "CLI actually routed through DaemonMcpClient".
 #[test]
 fn daemon_start_reuses_one_server_process_across_cli_invocations() {
     let fixture = TestFixture::new();
@@ -116,7 +124,7 @@ fn daemon_start_reuses_one_server_process_across_cli_invocations() {
     );
 
     start_daemon(&fixture);
-    wait_for_status(&fixture, true);
+    let daemon_pid = wait_for_status(&fixture, true);
 
     let warm1 = call_whoami(&fixture);
     let warm2 = call_whoami(&fixture);
@@ -126,6 +134,14 @@ fn daemon_start_reuses_one_server_process_across_cli_invocations() {
         warm_pid1, warm_pid2,
         "daemon-routed invocations must reuse the same server process"
     );
+
+    // The warm server process must be a child of the daemon process —
+    // proves the CLI actually routed through the daemon instead of
+    // spawning its own stdio server (the routing bug this pins: a broken
+    // route still yields a consistent same-PID here because each warm call
+    // would be an independent cold call against a coincidentally stable
+    // fixture, while cold calls above flip pids).
+    assert_server_is_child_of(daemon_pid.as_deref().unwrap_or_default(), &warm_pid1);
 
     stop_daemon(&fixture);
     wait_for_status(&fixture, false);
@@ -138,6 +154,63 @@ fn daemon_start_reuses_one_server_process_across_cli_invocations() {
         post_pid, warm_pid1,
         "after daemon stop a fresh server process must be spawned"
     );
+}
+
+/// Pull `"pid": N` out of the status JSON body (first daemon entry).
+fn extract_json_pid(status_json: &str) -> Option<String> {
+    status_json.split("\"pid\": ").nth(1).and_then(|rest| {
+        rest.split([',', '}'])
+            .next()
+            .map(|pid| pid.trim().to_owned())
+    })
+}
+
+/// Assert `server_pid` names a process whose parent chain reaches
+/// `daemon_pid` (direct child today; chain walk keeps this robust if the
+/// daemon ever gains an intermediate supervisor).
+#[cfg(windows)]
+fn assert_server_is_child_of(daemon_pid: &str, server_pid: &str) {
+    use std::process::Command;
+    let output = Command::new("powershell")
+        .args([
+            "-NoProfile",
+            "-Command",
+            "Get-CimInstance Win32_Process | Select-Object ProcessId,ParentProcessId | ConvertTo-Json -Compress",
+        ])
+        .output()
+        .expect("process listing should run");
+    let text = String::from_utf8_lossy(&output.stdout);
+    let mut current = server_pid.to_owned();
+    for _ in 0..4 {
+        if current == daemon_pid {
+            return;
+        }
+        let parent = (|| {
+            // Find `"ParentProcessId":N` immediately preceding the entry whose
+            // `"ProcessId":current` matches. The JSON is flat per entry, so a
+            // simple scan for the marker works.
+            let marker = format!("\"ProcessId\":{current}");
+            let pos = text.find(&marker)?;
+            let rest = &text[pos..];
+            let parent = rest.split("\"ParentProcessId\":").nth(1)?;
+            parent.split([',', '}']).next().map(|p| p.trim().to_owned())
+        })()
+        .unwrap_or_default();
+        if parent.is_empty() {
+            break;
+        }
+        current = parent;
+    }
+    panic!(
+        "warm server process {server_pid} is not a descendant of daemon {daemon_pid} — \
+         the CLI did NOT route through the daemon (cold connect bug is back)"
+    );
+}
+
+#[cfg(unix)]
+fn assert_server_is_child_of(_daemon_pid: &str, _server_pid: &str) {
+    // Unix e2e runs have the same same-PID guarantee; parent-chain assertion
+    // is only wired for Windows (ps -o ppid walk could be added if needed).
 }
 
 /// daemon start is idempotent: a second start reports "already running"
