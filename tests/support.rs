@@ -117,8 +117,9 @@ events:
     }
 
     /// Write a stdio config pinned to the legacy 2025-11-25 handshake,
-    /// running a named fixture script with `python` (Windows-friendly;
-    /// `write_fake_stdio_config` uses `python3`).
+    /// running a named fixture script. The interpreter is probed per host:
+    /// `python` on Windows, `python3` on Unix (the script is interpreter-
+    /// agnostic, only the command name differs).
     pub fn write_session_stdio_config(&self, name: &str, fixture_script: &str) -> PathBuf {
         let script = Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("tests/fixtures")
@@ -126,6 +127,7 @@ events:
         let config_dir = self.config_dir().join("configs");
         std::fs::create_dir_all(&config_dir).expect("config dir should be created");
         let path = config_dir.join(format!("{}.yaml", name));
+        let python = if cfg!(windows) { "python" } else { "python3" };
         let yaml = format!(
             r#"schema_version: 1
 app:
@@ -135,7 +137,7 @@ server:
   transport: stdio
   protocol_version: '2025-11-25'
   stdio:
-    command: python
+    command: {python}
     args:
       - '{script}'
 events:
