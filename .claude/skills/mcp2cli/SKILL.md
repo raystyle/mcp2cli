@@ -19,10 +19,10 @@ description: 本仓操作面:fork 定位、验证命令、transport 面、文档
 | lint | `cargo clippy --all-targets --all-features`(基线 0 warning) |
 | 格式 | `cargo fmt --all -- --check` |
 | 构建 | `cargo build` |
-| 体系一致性 | `node tools/system-lint.mjs` |
-| 依赖图 | `node tools/system-graph.mjs health` / `deps <路径>` |
-| 会话归档 | `node tools/archive-sessions.mjs` |
-| 修改轨迹 | `node tools/intent-trace.mjs .claude/sessions/<id>.jsonl` |
+| 体系一致性 | `harness-call lint`(六面) |
+| 依赖图 | `harness-call graph [health\|deps <路径>]` |
+| 会话归档 | config 插件 hook;补漏 `harness-call hook session-archive` |
+| 修改轨迹 | `harness-call trace .claude/sessions/<id>.jsonl` |
 | 上游对拍 | `git log upstream/main` / `git diff main upstream/main` |
 
 ## 关键纪律

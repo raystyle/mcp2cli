@@ -77,7 +77,7 @@ runs the install end-to-end:
 Read https://mcp2cli.dev/SKILL.md and set up a cli for my mcp server
 ```
 
-The skill file is served at [`/SKILL.md`](/SKILL.md) (raw markdown)
+The skill file is served at `SKILL.md`(服务端 raw 路径 `/SKILL.md`) (raw markdown)
 so agents can consume it directly via `curl` / `WebFetch`. It
 contains a concise project summary, install instructions, and
 conventions for setting up named configs and aliases.

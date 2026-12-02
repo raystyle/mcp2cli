@@ -1,0 +1,138 @@
+{
+  "$comment": "evo 工具配置(harness-call,clean 第三役 2026-12-03):edges 从 tools/system-graph.mjs 平移。",
+  "edges": [
+    {
+      "src": "src/mcp/client.rs",
+      "dst": "docs/features/transports.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/config/mod.rs",
+      "dst": "docs/reference/config-reference.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/config/mod.rs",
+      "dst": "config.example.yaml",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/cli/mod.rs",
+      "dst": "docs/reference/cli-reference.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/cli/mod.rs",
+      "dst": "src/man.rs",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/man.rs",
+      "dst": "docs/reference/cli-reference.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/telemetry.rs",
+      "dst": "docs/telemetry-collection.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/runtime",
+      "dst": "docs/features/daemon-mode.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/output",
+      "dst": "docs/features/output-formats.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/app",
+      "dst": "docs/features/discovery-driven-cli.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/auth",
+      "dst": "docs/features/authentication.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/dispatch",
+      "dst": "docs/features/branded-cli.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src",
+      "dst": "README.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "src/telemetry.rs",
+      "dst": "README.md",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": ".claude/rules/mcp2cli-fork.md",
+      "dst": ".claude/skills",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": ".ad_records",
+      "dst": ".claude/skills/adr",
+      "why": "mcp2cli 体系边"
+    },
+    {
+      "src": "tools/system-lint.mjs",
+      "dst": ".claude/README.md",
+      "why": "mcp2cli 体系边"
+    }
+  ],
+  "lint": {
+    "relations": [
+      {
+        "kind": "markdown_links",
+        "why": "md 链接可解析",
+        "include": [
+          "README.md",
+          "CLAUDE.md",
+          "docs/**/*.md"
+        ]
+      },
+      {
+        "kind": "agent_context",
+        "why": "CLAUDE.md 健康度",
+        "context_files": [
+          "CLAUDE.md"
+        ]
+      },
+      {
+        "kind": "rules_paths",
+        "why": "rules frontmatter paths 域"
+      },
+      {
+        "kind": "project_skills_shape",
+        "why": "项目 skills frontmatter"
+      },
+      {
+        "kind": "hook_shape",
+        "why": "settings 引用 hook 存在"
+      },
+      {
+        "kind": "adr_structure",
+        "why": "ADR 结构门(mcp2cli 用 .ad_records 形)",
+        "dir": ".ad_records"
+      },
+      {
+        "kind": "doc_gates_echo",
+        "why": "CLAUDE.md 体系导航提及核心命令(原 claude-nav)",
+        "docs": [
+          "CLAUDE.md"
+        ],
+        "must_mention": [
+          "harness-call",
+          "system-lint"
+        ]
+      }
+    ]
+  }
+}
