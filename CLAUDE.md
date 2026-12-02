@@ -19,7 +19,7 @@ mcp2cli(Windows 支持版)= 上游 [mcp2cli/source-code](https://github.com/mcp2
 - **需求跟踪账**:`.ad_records/`(要什么/做到哪/交了什么/满足没有);登记走 `/adr` skill;Stop hook 自动检测方向决定信号
 - **会话归档**:config 插件(harness-plugins)session-archive hook 自动镜像;补漏 `harness-call hook session-archive`;轨迹分析 `harness-call trace .claude/sessions/<id>.jsonl`
 - **依赖图**:`harness-call graph`(STALE 边 = 未闭环账)/ `harness-call graph deps <路径>`(改前反查;边表 `.claude/evo.json`)
-- **体系一致性**:`harness-call lint`(六面 relations)——资产脱节即红,提交前过;仓专属 transport-enum 等检查保留在 tools/system-lint.mjs
+- **体系一致性**:`harness-call lint`(六面 relations)——资产脱节即红,提交前过;transport 词面由 code_symbol_documented relations 把门
 
 资产分工(skills/rules/hooks/memory 判据)见 `.claude/README.md`。
 

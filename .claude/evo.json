@@ -132,6 +132,19 @@
           "harness-call",
           "system-lint"
         ]
+      },
+      {
+        "kind": "doc_gates_echo",
+        "why": "transport 文档面与实现词对拍(原 transport-enum 通用化:src 已实现的两 transport,文档必须提及)",
+        "doc": "docs/features/transports.md",
+        "docs": [
+          "docs/features/transports.md",
+          "README.md"
+        ],
+        "must_mention": [
+          "legacy-sse",
+          "streamable-http"
+        ]
       }
     ]
   }
