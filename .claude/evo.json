@@ -142,8 +142,8 @@
           "README.md"
         ],
         "must_mention": [
-          "legacy_sse",
-          "streamable_http"
+          "legacy_sse|legacy-sse",
+          "streamable_http|streamable-http"
         ]
       }
     ]
