@@ -129,8 +129,8 @@
           "CLAUDE.md"
         ],
         "must_mention": [
-          "harness-call",
-          "system-lint"
+          "harness-call|system-lint",
+          "harness-call lint"
         ]
       },
       {
@@ -145,6 +145,19 @@
           "legacy_sse|legacy-sse",
           "streamable_http|streamable-http"
         ]
+      },
+      {
+        "kind": "adr_governance",
+        "why": "治理完整性:消融物零残留引用 + 治理级变更有 ADR 留档",
+        "retired": [
+          "tools/system-lint.mjs",
+          "tools/intent-trace.mjs",
+          "tools/system-graph.mjs",
+          "tools/archive-sessions.mjs",
+          ".claude/hooks/archive-session.mjs",
+          ".claude/hooks/adr-trigger.mjs"
+        ],
+        "adr_keyword": "消融"
       }
     ]
   }

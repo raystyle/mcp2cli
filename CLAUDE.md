@@ -10,7 +10,7 @@ mcp2cli(Windows 支持版)= 上游 [mcp2cli/source-code](https://github.com/mcp2
 
 ## 验证纪律(提交前)
 
-`cargo test --lib`(N>0)+ `cargo clippy --all-targets --all-features`(基线 0 warning)+ `cargo fmt --all -- --check`;体系资产改动另过 `node tools/system-lint.mjs`。全流程与证据采集见 `/verify` skill。
+`cargo test --lib`(N>0)+ `cargo clippy --all-targets --all-features`(基线 0 warning)+ `cargo fmt --all -- --check`;体系资产改动另过 `harness-call lint`(六面 relations)。全流程与证据采集见 `/verify` skill。
 
 ## 开发体系闭环(loop × graph)
 
@@ -27,6 +27,6 @@ mcp2cli(Windows 支持版)= 上游 [mcp2cli/source-code](https://github.com/mcp2
 ## 坑与纪律
 
 - **node 传参**:体系工具用 Windows 盘符路径(`D:/repos/mcp2cli/...`);Git Bash 的 `/d/` 前缀 node 报 `Cannot find module 'D:\d\...'`
-- **改 src 必查文档面**:`node tools/system-graph.mjs deps <路径>` 反查要同步的文档;transport/CLI/config 变更 → docs + man.rs + config.example.yaml 三面
+- **改 src 必查文档面**:`harness-call graph deps <路径>` 反查要同步的文档;transport/CLI/config 变更 → docs + man.rs + config.example.yaml 三面
 - **TS LSP 前置**:本仓 `tools/*.mjs` 为纯 node 脚本(不触发 TS LSP);一旦要写 `.ts` 源码,先确保 workspace 装了 typescript
 - git 提交尾行:`Co-Authored-By: Claude Code <noreply@anthropic.com>`
